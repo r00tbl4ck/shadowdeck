@@ -49,6 +49,9 @@ public:
     int brightness(const RazerDevice &d);
     bool setBrightness(const RazerDevice &d, int percent);
     bool setDpi(const RazerDevice &d, int dpi);
+    // Mice ignore their side-button settings in "normal" mode until the onboard profile is overridden; driver mode
+    // (3:0) makes every button report to the OS. Returns true if the mode was changed.
+    bool ensureDriverMode(const RazerDevice &d);
 
     QString lastError() const { return m_error; }
 

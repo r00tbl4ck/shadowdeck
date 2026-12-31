@@ -63,6 +63,12 @@ run notify-send hi
 Key names: `a-z 0-9 f1-f24 ctrl shift alt super enter space tab esc up down left right` and `mouse_*`, or `key_<code>`.
 Use **Learn** in the binding dialog to capture a button instead of typing its code.
 
+## Side buttons not working?
+
+Some mice (e.g. DeathAdder V2) keep their button settings in onboard memory, and in the default mode the side buttons
+may send nothing to Linux. The ShadowDeck daemon switches mice to OpenRazer's "driver mode" so every button reports
+to the OS. Run the daemon (or `shadowdeck --daemon`) once and they start working.
+
 ## How macros work
 
 The daemon grabs only the input devices that have bindings (`EVIOCGRAB`), forwards every unbound event through a

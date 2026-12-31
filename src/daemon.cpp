@@ -128,6 +128,17 @@ int runDaemon(int argc, char **argv) {
     };
     QObject::connect(&engine, &InputEngine::action, &app, onAction);
 
+    // Keep mice in driver mode so every button (side buttons, DPI) reports to the OS; re-check for replugged devices.
+    auto driverMode = [&] {
+        for (const RazerDevice &d : client.devices())
+            if (client.ensureDriverMode(d))
+                std::fprintf(stderr, "[daemon] %s switched to driver mode\n", qPrintable(d.name));
+    };
+    QTimer modeTimer;
+    QObject::connect(&modeTimer, &QTimer::timeout, &app, driverMode);
+    modeTimer.start(15000);
+    QTimer::singleShot(500, &app, driverMode);
+
     QObject::connect(&engine, &InputEngine::message, &app, [&](const QString &s) {
         last = s;
         std::fprintf(stderr, "[daemon] %s\n", qPrintable(s));
