@@ -3,6 +3,7 @@
 #include "widgets.h"
 
 #include <QButtonGroup>
+#include <QCheckBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -150,6 +151,12 @@ LightingPage::LightingPage(RazerClient &client, QWidget *parent) : QWidget(paren
     }
     prow->addStretch(1);
     m_sensorCard->body()->addWidget(m_pollRow);
+
+    m_driverBox = new QCheckBox("Side-button support (driver mode)");
+    m_driverBox->setToolTip("ON: every button reports to Linux, so macros can use the side buttons.\n"
+                            "OFF: the mouse keeps its factory behaviour; side buttons send nothing and DPI feels like it did before.");
+    connect(m_driverBox, &QCheckBox::toggled, this, &LightingPage::driverModeToggled);
+    m_sensorCard->body()->addWidget(m_driverBox);
 
     m_hero = new DevicePreview;
     m_hero->setFixedHeight(220);
@@ -348,6 +355,7 @@ void LightingPage::setDevice(const RazerDevice &dev, const LightSettings &s) {
     for (QPushButton *c : m_dpiChips)
         c->setVisible(hasDpi);
     m_pollRow->setVisible(hasPoll);
+    m_driverBox->setVisible(dev.type == "mouse" && dev.has("setDeviceMode"));
     if (hasDpi) {
         const int max = m_client.maxDpi(dev);
         if (max > 0) {
@@ -420,4 +428,9 @@ void LightingPage::apply() {
     } else {
         emit status("Failed: " + m_client.lastError());
     }
+}
+
+void LightingPage::setDriverMode(bool on) {
+    QSignalBlocker b(m_driverBox);
+    m_driverBox->setChecked(on);
 }

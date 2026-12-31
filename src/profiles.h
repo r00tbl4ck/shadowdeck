@@ -70,6 +70,7 @@ public:
     bool remove(const QString &name);
 
     bool autoStartEngine = false;
+    bool driverMode = true;  // mice in OpenRazer driver mode: side buttons work, DPI feels different
 
 private:
     QString m_path;

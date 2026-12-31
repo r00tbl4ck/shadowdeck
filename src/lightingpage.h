@@ -8,6 +8,7 @@ class Card;
 class DevicePreview;
 class EffectTile;
 class QButtonGroup;
+class QCheckBox;
 class QGridLayout;
 class QLabel;
 class QPushButton;
@@ -23,7 +24,10 @@ public:
 
     void setDevice(const RazerDevice &dev, const LightSettings &s);
 
+    void setDriverMode(bool on);
+
 signals:
+    void driverModeToggled(bool on);
     void applied(const QString &serial, const LightSettings &s);
     void status(const QString &text);
     void ambient(const QColor &c);
@@ -69,4 +73,5 @@ private:
     QList<QPushButton *> m_dpiChips;
     QButtonGroup *m_pollGroup;
     QWidget *m_pollRow;
+    QCheckBox *m_driverBox;
 };

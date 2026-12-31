@@ -21,7 +21,9 @@ namespace {
 
 constexpr int kRazerVendor = 0x1532;
 thread_local int g_cloneErr = 0;  // errno of the last failed createClone()
-const char *kClonePrefix = "ShadowDeck: ";
+// Clones carry the real device's name and USB ids so desktop per-device settings (flat acceleration, speed)
+// still apply to them; they are recognised by this phys string instead.
+const char *kClonePhys = "shadowdeck-clone";
 
 bool testBit(const unsigned char *a, int bit) { return a[bit / 8] & (1 << (bit % 8)); }
 
@@ -74,8 +76,9 @@ int createClone(int fd, const QString &name) {
 
     uinput_setup us{};
     ioctl(fd, EVIOCGID, &us.id);
-    const QByteArray n = (QString(kClonePrefix) + name).toUtf8();
+    const QByteArray n = name.toUtf8();
     std::strncpy(us.name, n.constData(), UINPUT_MAX_NAME_SIZE - 1);
+    ioctl(u, UI_SET_PHYS, kClonePhys);
     if (ioctl(u, UI_DEV_SETUP, &us) < 0 || ioctl(u, UI_DEV_CREATE) < 0) {
         g_cloneErr = errno;
         ::close(u);
@@ -136,12 +139,12 @@ QStringList InputEngine::razerInputDevices() {
         return out;
     const QString all = QString::fromUtf8(f.readAll());
     for (const QString &block : all.split("\n\n", Qt::SkipEmptyParts)) {
-        if (!block.contains("Vendor=1532"))
+        if (!block.contains("Vendor=1532") || block.contains(QString("Phys=") + kClonePhys))
             continue;
         for (const QString &line : block.split('\n')) {
             if (line.startsWith("N: Name=\"")) {
                 const QString n = line.mid(9, line.size() - 10);
-                if (!n.startsWith(kClonePrefix) && !out.contains(n))
+                if (!out.contains(n))
                     out << n;
             }
         }
@@ -406,7 +409,9 @@ void InputEngine::run() {
         const QString name = QString::fromUtf8(nm);
         // Monitor mode (Learn) also listens to the daemon's forwarded clones, because the
         // background daemon grabs the real node while it is running.
-        const bool isClone = name.startsWith(kClonePrefix);
+        char phys[256] = {};
+        ioctl(fd, EVIOCGPHYS(sizeof phys), phys);
+        const bool isClone = QString::fromUtf8(phys).startsWith(kClonePhys);
         const bool wanted = remap ? (id.vendor == kRazerVendor && !isClone && bound.contains(name))
                                   : (isClone || id.vendor == kRazerVendor);
         if (!wanted) {
@@ -415,7 +420,7 @@ void InputEngine::run() {
         }
         Node n;
         n.fd = fd;
-        n.name = isClone ? name.mid(int(std::strlen(kClonePrefix))) : name;
+        n.name = name;
         if (remap) {
             if (ioctl(fd, EVIOCGRAB, 1) < 0) {
                 emit message(QString("Could not grab %1 (%2): %3").arg(name, f, std::strerror(errno)));

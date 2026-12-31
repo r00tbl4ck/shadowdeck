@@ -265,10 +265,11 @@ bool RazerClient::setDpi(const RazerDevice &d, int dpi) {
     return ok(call(d.path(), kDpi, "setDPI", {QVariant::fromValue<quint16>(dpi), QVariant::fromValue<quint16>(dpi)}));
 }
 
-bool RazerClient::ensureDriverMode(const RazerDevice &d) {
+bool RazerClient::ensureDriverMode(const RazerDevice &d, bool driver) {
     if (d.type != "mouse" || !d.has("setDeviceMode") || !d.has("getDeviceMode"))
         return false;
-    if (get(d.path(), kMisc, "getDeviceMode").toString() == "3:0")
+    const QString want = driver ? "3:0" : "0:0";
+    if (get(d.path(), kMisc, "getDeviceMode").toString() == want)
         return false;
-    return ok(call(d.path(), kMisc, "setDeviceMode", {u8(3), u8(0)}));
+    return ok(call(d.path(), kMisc, "setDeviceMode", {u8(driver ? 3 : 0), u8(0)}));
 }

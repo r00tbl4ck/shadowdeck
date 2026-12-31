@@ -123,6 +123,7 @@ bool Store::load() {
             }
             m_current = o["current"].toString();
             autoStartEngine = o["autoStartEngine"].toBool();
+            driverMode = o["driverMode"].toBool(true);
             ok = !m_profiles.isEmpty();
         }
     }
@@ -141,7 +142,7 @@ bool Store::save() const {
     QJsonArray arr;
     for (const Profile &p : m_profiles)
         arr.append(p.toJson());
-    const QJsonObject o{{"current", m_current}, {"autoStartEngine", autoStartEngine}, {"profiles", arr}};
+    const QJsonObject o{{"current", m_current}, {"autoStartEngine", autoStartEngine}, {"driverMode", driverMode}, {"profiles", arr}};
     QSaveFile f(m_path);
     if (!f.open(QIODevice::WriteOnly))
         return false;

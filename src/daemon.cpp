@@ -12,6 +12,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <cstdio>
+#include <functional>
 #include <unistd.h>
 
 // Runs the macro engine with no window. Reloads bindings whenever the GUI saves profiles.json
@@ -40,8 +41,11 @@ int runDaemon(int argc, char **argv) {
         boundDevices = devicesOf(store.current().bindings);
         engine.start();
     };
+    std::function<void()> applyMode;
     auto reload = [&] {
         store.load();
+        if (applyMode)
+            applyMode();
         const QSet<QString> now = devicesOf(store.current().bindings);
         if (engine.isRunning() && now == boundDevices) {  // same devices grabbed: hot-swap only
             engine.setBindings(store.current().bindings);
@@ -131,14 +135,15 @@ int runDaemon(int argc, char **argv) {
     // Keep mice in driver mode so every button (side buttons, DPI) reports to the OS; re-check for replugged devices.
     auto driverMode = [&] {
         for (const RazerDevice &d : client.devices())
-            if (client.ensureDriverMode(d)) {
-                std::fprintf(stderr, "[daemon] %s switched to driver mode\n", qPrintable(d.name));
+            if (client.ensureDriverMode(d, store.driverMode)) {
+                std::fprintf(stderr, "[daemon] %s changed mode\n", qPrintable(d.name));
                 // switching modes re-initialises the sensor: put the saved DPI / polling rate back
                 const LightSettings saved = store.current().light.value(d.serial);
                 if (saved.dpi > 0)
                     client.setDpi(d, saved.dpi);
             }
     };
+    applyMode = driverMode;
     QTimer modeTimer;
     QObject::connect(&modeTimer, &QTimer::timeout, &app, driverMode);
     modeTimer.start(15000);

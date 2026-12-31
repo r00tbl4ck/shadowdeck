@@ -234,6 +234,11 @@ MainWindow::MainWindow() {
     auto toStatus = [this](const QString &s) { statusBar()->showMessage(s, 6000); };
     connect(m_lighting, &LightingPage::status, this, toStatus);
     connect(m_lighting, &LightingPage::ambient, m_ambient, &AmbientFrame::setGlow);
+    connect(m_lighting, &LightingPage::driverModeToggled, this, [this](bool on) {
+        m_store.driverMode = on;
+        m_store.save();  // the daemon picks it up and switches the mouse; it also restores the saved DPI
+        statusBar()->showMessage(on ? "Side buttons enabled (driver mode)" : "Driver mode off: factory button behaviour", 5000);
+    });
     connect(m_camera, &CameraPage::controlChanged, this, [this](const QString &dev, quint32 id, int v) {
         m_store.current().camera[dev][id] = v;
         m_store.save();
@@ -460,6 +465,7 @@ void MainWindow::selectDevice(int row) {
                         (d.hasMatrix() ? QString("  ·  per-key RGB (%1×%2)").arg(d.rows).arg(d.cols) : QString()));
     const LightSettings s = settingsFor(d);
     m_lighting->setDevice(d, s);
+    m_lighting->setDriverMode(m_store.driverMode);
     m_keys->setDevice(d, s);
     for (int i = 0; i < m_navBtns.size(); ++i)
         m_navBtns[i]->setVisible(i == 0 || (i == 1 && d.hasMatrix()));
