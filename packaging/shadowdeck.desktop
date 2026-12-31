@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ShadowDeck
+GenericName=Razer device control
+Comment=Lighting, DPI, camera and macros for Razer devices
+Exec=shadowdeck
+Icon=shadowdeck
+Categories=Settings;HardwareSettings;
+Keywords=razer;macro;rgb;keyboard;mouse;dpi;
+Terminal=false
