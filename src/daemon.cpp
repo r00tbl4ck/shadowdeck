@@ -131,8 +131,13 @@ int runDaemon(int argc, char **argv) {
     // Keep mice in driver mode so every button (side buttons, DPI) reports to the OS; re-check for replugged devices.
     auto driverMode = [&] {
         for (const RazerDevice &d : client.devices())
-            if (client.ensureDriverMode(d))
+            if (client.ensureDriverMode(d)) {
                 std::fprintf(stderr, "[daemon] %s switched to driver mode\n", qPrintable(d.name));
+                // switching modes re-initialises the sensor: put the saved DPI / polling rate back
+                const LightSettings saved = store.current().light.value(d.serial);
+                if (saved.dpi > 0)
+                    client.setDpi(d, saved.dpi);
+            }
     };
     QTimer modeTimer;
     QObject::connect(&modeTimer, &QTimer::timeout, &app, driverMode);
