@@ -1,5 +1,6 @@
 #include "inputengine.h"
 #include <QRandomGenerator>
+#include <QStandardPaths>
 #include "keymap.h"
 
 #include <QDir>
@@ -316,7 +317,31 @@ void InputEngine::spawn(const QString &key, const Binding &b) {
 void InputEngine::trigger(const Binding &b, bool pressed) {
     if (b.type == "none")
         return;  // button disabled
-    if (b.type == "combo" || b.type == "media" || (b.type == "mouse" && !b.data.startsWith("scroll"))) {
+    if (b.type == "media") {
+        // Talk to the player / sound server directly (MPRIS via playerctl, WirePlumber/PulseAudio), because desktops
+        // often leave the media-key shortcuts unassigned. Fall back to the key if playerctl is missing.
+        if (!pressed)
+            return;
+        static const QMap<QString, QString> player = {{"playpause", "play-pause"}, {"nextsong", "next"},
+                                                      {"previoussong", "previous"}, {"stop", "stop"}};
+        static const QMap<QString, QString> sound = {
+            {"volumeup", "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ || pactl set-sink-volume @DEFAULT_SINK@ +5%"},
+            {"volumedown", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- || pactl set-sink-volume @DEFAULT_SINK@ -5%"},
+            {"mute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle || pactl set-sink-mute @DEFAULT_SINK@ toggle"}};
+        if (player.contains(b.data) && !QStandardPaths::findExecutable("playerctl").isEmpty()) {
+            emit runCommand("playerctl " + player.value(b.data));
+            return;
+        }
+        if (sound.contains(b.data)) {
+            emit runCommand(sound.value(b.data));
+            return;
+        }
+        const QList<int> codes = Keymap::parseCombo(b.data);  // fallback: the plain media key
+        for (int c : codes) send(c, 1);
+        for (int i = codes.size() - 1; i >= 0; --i) send(codes[i], 0);
+        return;
+    }
+    if (b.type == "combo" || (b.type == "mouse" && !b.data.startsWith("scroll"))) {
         const QString d = b.type == "mouse" ? "mouse_" + b.data : b.data;
         const QList<int> codes = Keymap::parseCombo(d);
         if (pressed) {

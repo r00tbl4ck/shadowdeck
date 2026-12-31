@@ -21,6 +21,7 @@ daemon; macros run in a small background daemon of their own.
 ## Requirements
 
 Qt 6 (Widgets, DBus, Network, Multimedia), CMake, a C++20 compiler, and the OpenRazer daemon + driver.
+Optional: `playerctl` (media-key actions control the active player via MPRIS) and `wpctl` or `pactl` (volume).
 Your user must be in the `openrazer` group (lighting) and the `input` group (macros), and `/dev/uinput`
 must be writable. Log out and in again after changing groups.
 
